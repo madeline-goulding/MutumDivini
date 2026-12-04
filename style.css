@@ -1,0 +1,297 @@
+/* =========================================================
+   MUTUM DIVINI — style.css
+   Sections:
+     1. Variables
+     2. Base & background
+     3. Shelf (baskets & tabs)
+     4. Sheet (shared)
+     5. Sheet: parchment
+     6. Sheet: slate
+     7. Sheet content (typography, images, helpers)
+     8. Title screen
+     9. Responsive & reduced motion
+   ========================================================= */
+
+
+/* ---------- 1. Variables ---------- */
+:root{
+  --oak:#120c09;
+  --ink:#2a1a0c;
+  --paper-a:#d9b877;
+  --paper-b:#c4a05a;
+  --slate-a:#202939;
+  --slate-b:#131925;
+  --engrave:#b4c0d8;
+  --noise:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+
+/* ---------- 2. Base & background ---------- */
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--oak);overflow:hidden}
+
+.table{position:fixed;inset:0;overflow:hidden}
+.table img{width:100%;height:100%;object-fit:cover;object-position:left center;display:block}
+
+.stage{
+  position:fixed;top:0;bottom:0;right:0;left:var(--strip,0px);
+  display:flex;align-items:center;justify-content:center;
+  padding:4vh 3vw;
+}
+
+
+/* ---------- 3. Shelf: an archive of scrolls ----------
+   Restrained on purpose: no drawn wood, brass or cards. Each rack is a recess
+   in the dark strip holding the rolled ends of its scrolls; the label is
+   lettered straight onto the wood; an open rack lists its pages as plain
+   index entries, marked with a scroll end (parchment) or tablet (slate). */
+.tabs{
+  position:fixed;top:0;bottom:0;left:0;width:var(--strip,0px);
+  display:flex;flex-direction:column;justify-content:flex-start;gap:26px;
+  padding:8vh 16px 8vh;scroll-padding-top:8vh;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 5vh,#000 calc(100% - 7vh),transparent 100%);
+  mask-image:linear-gradient(to bottom,transparent 0,#000 5vh,#000 calc(100% - 7vh),transparent 100%);overflow-y:auto;scrollbar-width:none;z-index:3;
+}
+.tabs::-webkit-scrollbar{display:none}
+
+.basket{flex:none}
+.basket-btn{display:block;width:100%;background:none;border:0;padding:0;cursor:pointer;text-align:center}
+.basket-btn:focus-visible{outline:2px solid #e8d4a0;outline-offset:4px}
+
+/* one hole per page, cut straight into the strip */
+.rods{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(18px,22px));
+  gap:7px;justify-content:center;align-content:center;
+  min-height:30px;padding:4px 6px;
+}
+
+/* scroll ends sit back in their holes; the candle is upper right, so the
+   hole's top and right walls shade them */
+.rod{
+  aspect-ratio:1;border-radius:50%;opacity:.8;
+  transition:opacity .2s ease,transform .2s ease;
+  box-shadow:inset -3px 3px 6px rgba(0,0,0,.7),0 0 0 3px rgba(0,0,0,.45),0 0 0 4px rgba(220,190,130,.06);
+}
+.rod.parchment{background:radial-gradient(circle,#2a1b0d 0 7%,transparent 8%),repeating-radial-gradient(circle,#a98d5a 0 1.2px,#977a4b 1.2px 2.4px)}
+.rod.parchment:nth-child(3n+2){background:radial-gradient(circle at 46% 54%,#2a1b0d 0 8%,transparent 9%),repeating-radial-gradient(circle at 46% 54%,#9c8050 0 1.2px,#8b7044 1.2px 2.5px);scale:.92}
+.rod.parchment:nth-child(3n){background:radial-gradient(circle at 54% 47%,#2a1b0d 0 6%,transparent 7%),repeating-radial-gradient(circle at 54% 47%,#b19560 0 1.1px,#9e8052 1.1px 2.3px);scale:.96}
+.rod.slate{
+  border-radius:2px;
+  background:linear-gradient(135deg,#232730,#101319);
+  box-shadow:inset -3px 3px 6px rgba(0,0,0,.7),inset 0 0 0 1px rgba(150,165,195,.1),0 0 0 3px rgba(0,0,0,.45),0 0 0 4px rgba(220,190,130,.06);
+}
+.basket-btn:hover .rod,
+.basket[data-open="true"] .rod{opacity:1;transform:scale(1.06)}
+/* the scroll end of the page being read */
+.rod.is-current{opacity:1;transform:scale(1.1);outline:1px solid rgba(230,200,140,.5);outline-offset:3px}
+
+/* label lettered onto the wood (classes kept so app.js is untouched) */
+.wicker{display:flex;justify-content:center;padding:11px 4px 0}
+.plaque{
+  max-width:100%;color:#a58850;
+  font:400 .88rem/1.2 "IM Fell English",Georgia,serif;font-variant:small-caps;letter-spacing:.14em;
+  text-shadow:0 -1px 0 rgba(0,0,0,.85),0 1px 0 rgba(255,225,170,.07);
+  transition:color .2s ease;
+}
+.basket-btn:hover .plaque,
+.basket[data-open="true"] .plaque{color:#d2b982}
+
+/* open rack: plain index entries */
+.basket-items{display:none;flex-direction:column;gap:2px;padding:12px 2px 2px}
+.basket[data-open="true"] .basket-items{display:flex}
+
+.tab{
+  display:flex;align-items:center;gap:.65rem;width:100%;flex:none;cursor:pointer;
+  border:0;background:none;text-align:left;padding:.3rem .3rem;
+  color:#b09a70;opacity:.7;transition:opacity .18s ease,color .18s ease;
+}
+.tab::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1px currentColor}
+.tab.parchment{font:400 .92rem/1.25 "IM Fell English",Georgia,serif;letter-spacing:.02em}
+.tab.slate{font:500 .72rem/1.3 "Cinzel",Georgia,serif;letter-spacing:.06em;color:#8fa0bd}
+.tab.slate::before{border-radius:1px}
+.tab:hover,.tab:focus-visible{opacity:1}
+.tab[aria-current="true"]{opacity:1;color:#e3cc96}
+.tab.slate[aria-current="true"]{color:#c3d0e8}
+.tab[aria-current="true"]::before{background:currentColor}
+.tab:focus-visible{outline:2px solid #e8d4a0;outline-offset:2px}
+
+
+/* the new render has no dark strip, so shade the left edge a little to keep
+   the labels legible. Lives on .table (under the shelf), not above it. */
+.table::after{
+  content:"";position:absolute;top:0;bottom:0;left:0;width:calc(var(--strip,0px) + 140px);pointer-events:none;
+  background:linear-gradient(90deg,rgba(10,5,3,.4) 0,rgba(10,5,3,.22) 55%,transparent 100%);
+}
+
+
+/* secrets: hidden until unlocked (beats the display rules in the mobile layout) */
+.basket[hidden],.grp[hidden]{display:none!important}
+.revealed{animation:unveil 3s ease-out both}
+.revealed .plaque,.revealed .grp-btn{animation:unveil-glow 3s ease-out both}
+@keyframes unveil{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+@keyframes unveil-glow{0%,35%{color:#f3e2b0;text-shadow:0 0 14px rgba(255,220,150,.9)}100%{}}
+
+
+/* subcategories inside an open rack: collapsible groups under a small-caps heading */
+.grp{margin-top:8px}
+.grp-btn{
+  display:flex;align-items:center;justify-content:space-between;gap:.7rem;width:100%;
+  background:none;border:0;border-top:1px solid rgba(220,190,130,.12);cursor:pointer;
+  padding:.55rem .3rem .3rem;text-align:left;color:#8d7040;
+  font:400 .82rem/1.2 "IM Fell English",Georgia,serif;font-variant:small-caps;letter-spacing:.12em;
+  text-shadow:0 -1px 0 rgba(0,0,0,.85),0 1px 0 rgba(255,225,170,.07);
+  transition:color .18s ease;
+}
+.grp-btn::after{
+  content:"";flex:none;width:5px;height:5px;margin-right:.35rem;
+  border-right:1px solid currentColor;border-bottom:1px solid currentColor;
+  transform:rotate(-45deg);transition:transform .18s ease;
+}
+.grp-btn:hover,.grp[data-open="true"] .grp-btn{color:#d2b982}
+.grp[data-open="true"] .grp-btn::after{transform:rotate(45deg)}
+.grp-btn:focus-visible{outline:2px solid #e8d4a0;outline-offset:2px}
+.grp-items{display:none;flex-direction:column;gap:2px;padding-left:.9rem}
+.grp[data-open="true"] .grp-items{display:flex}
+
+
+/* ---------- 4. Sheet (shared) ----------
+   The scrolling panel itself has no padding or background;
+   textures and padding live on .sheet-content so they scroll with the text. */
+.sheet{
+  position:relative;z-index:2;width:min(640px,100%);max-height:88vh;overflow:auto;
+  padding:0;outline:none;scrollbar-width:thin;
+}
+.sheet.swap{animation:swap .22s ease}
+@keyframes swap{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+
+.sheet-content{min-height:100%;padding:2.6rem 3rem 2.4rem}
+
+
+/* ---------- 5. Sheet: parchment ---------- */
+.sheet.parchment{
+  isolation:isolate;
+  color:var(--ink);transform:rotate(-.6deg);
+  background:none;
+  border:1px solid rgba(93,58,26,.45);
+  border-radius:3px 5px 4px 7px;
+  box-shadow:
+    inset 0 0 55px rgba(90,48,8,.4),
+    0 22px 44px rgba(0,0,0,.75),
+    0 2px 5px rgba(0,0,0,.7);
+  scrollbar-color:#7a5a2a transparent;
+}
+.sheet.parchment .sheet-content{
+  background-color:#c4a05a;
+  background-image:
+    radial-gradient(ellipse at 15% 10%,rgba(120,70,20,.28),transparent 45%),
+    radial-gradient(ellipse at 90% 92%,rgba(100,55,12,.4),transparent 50%),
+    linear-gradient(170deg,rgba(217,184,119,.3),rgba(196,160,90,.3)),
+    url("media/parchment.jpg");
+  background-size:100% 100%,100% 100%,100% 100%,500px 500px;
+  background-position:center top,center bottom,center top,left top;
+  background-repeat:no-repeat,no-repeat,no-repeat,repeat;
+  box-shadow:inset 0 0 55px rgba(90,48,8,.4);
+}
+.sheet.parchment .sheet-content h1,
+.sheet.parchment .sheet-content h2,
+.sheet.parchment .sheet-content h3{
+  font-family:'IM Fell English',Georgia,serif;
+  font-weight:700;letter-spacing:.02em;text-transform:none;
+}
+.sheet.parchment .sheet-content p{
+  max-width:62ch;
+  color:#2a1a0c;
+}
+
+
+/* ---------- 6. Sheet: slate ---------- */
+.sheet.slate{
+  color:var(--engrave);transform:rotate(.5deg);
+  background:none;
+  border:1px solid rgba(110,125,145,.18);
+  border-radius:5px 8px 4px 7px;
+  box-shadow:
+    inset 0 0 35px rgba(0,0,0,.45),
+    inset 0 0 8px rgba(130,145,165,.12),
+    0 0 14px 3px rgba(0,0,0,.3),
+    0 15px 35px rgba(0,0,0,.7);
+  text-shadow:0 1px 0 rgba(0,0,0,.95),0 -1px 0 rgba(170,190,230,.14);
+  scrollbar-color:#3b4760 transparent;
+}
+.sheet.slate .sheet-content{
+  font-family:'IM Fell English',Georgia,serif;
+  color:#c4cbd8;
+  background:
+    var(--noise),
+    linear-gradient(150deg,rgba(32,41,57,.25),rgba(19,25,37,.3)),
+    url("media/slate.jpg");
+  background-blend-mode:soft-light,normal,normal;
+  background-size:auto,auto,500px 500px;
+  background-position:center,center,left top;
+  background-repeat:repeat,no-repeat,repeat;
+  box-shadow:inset 0 0 35px rgba(0,0,0,.45);
+}
+.sheet.slate .sheet-content h1,
+.sheet.slate .sheet-content h2,
+.sheet.slate .sheet-content h3{
+  font-family:'Cinzel',Georgia,serif;
+  font-weight:700;letter-spacing:.05em;text-transform:none;
+}
+
+/* slate: Latin line over its translation */
+.sheet.slate .la{margin:1.2rem 0 .1rem;text-align:center;font:500 1.05rem/1.5 "Cinzel",Georgia,serif;letter-spacing:.06em}
+.sheet.slate .en{margin:0 0 .4rem;text-align:center;font-size:.92rem;opacity:.75}
+
+/* a real gap in the etching */
+.gap{display:inline-block;width:3.4em;height:1em;vertical-align:baseline}
+
+
+/* ---------- 7. Sheet content: typography, images, helpers ---------- */
+.sheet h1{margin:0 0 .15rem;font:700 1.5rem/1.2 "Cinzel",Georgia,serif;letter-spacing:.02em}
+.sheet h2{margin:1.6rem 0 .5rem;font:700 1.05rem/1.3 "Cinzel",Georgia,serif;letter-spacing:.03em}
+.sheet .sub{margin:0 0 1.4rem;font:italic 1rem/1.4 "IM Fell English",Georgia,serif;opacity:.8}
+.sheet p{margin:0 0 1rem;font:1.08rem/1.65 "IM Fell English",Georgia,serif}
+.sheet p.c{text-align:center}
+.sheet .foot{margin-top:1.6rem;font-style:italic;opacity:.8}
+.sheet hr{border:0;height:1px;margin:1.4rem auto;width:40%;background:linear-gradient(90deg,transparent,currentColor,transparent);opacity:.35}
+
+/* tall images are capped so they don't fill the whole sheet */
+.sheet img{
+  display:block;width:auto;height:auto;max-width:100%;max-height:46vh;object-fit:contain;
+  margin:1.2rem auto;border-radius:2px;box-shadow:0 6px 14px rgba(0,0,0,.55);
+}
+
+
+/* ---------- 8. Title screen ----------
+   Lettering straight on the table, with a page card (Reliquiae) beneath it. */
+.main{display:flex;flex-direction:column;align-items:center;gap:2.2rem;min-width:0;max-height:100%;width:min(640px,100%)}
+.main.is-title .sheet{max-height:calc(88vh - 11rem)}
+
+.titlecard{
+  text-align:center;color:#d9c9a6;
+  text-shadow:0 2px 0 rgba(0,0,0,.9),0 0 28px rgba(0,0,0,.85),0 -1px 0 rgba(255,235,190,.12);
+}
+.titlecard h1{margin:0 0 .6rem;font:700 clamp(2.2rem,6vw,4.2rem)/1.1 "Cinzel",Georgia,serif;letter-spacing:.14em;text-transform:uppercase}
+.titlecard p{margin:0;font:italic clamp(1rem,2vw,1.35rem)/1.4 "IM Fell English",Georgia,serif;letter-spacing:.08em;opacity:.8}
+
+
+/* ---------- 9. Responsive & reduced motion ---------- */
+@media (max-width:760px){
+  .stage{left:0;bottom:var(--shelf-h,64px);padding:2vh 3vw}
+  .tabs{-webkit-mask-image:none;mask-image:none;top:auto;width:100%;max-height:42vh;flex-direction:column;justify-content:flex-start;gap:8px;padding:8px 12px;background:rgba(10,6,4,.85)}
+  .table::after{display:none}
+  .rods{display:none}
+  .wicker{padding:6px 8px}
+  .basket-items{flex-direction:row;gap:14px;overflow-x:auto;padding:8px}
+  .tab{width:auto;white-space:nowrap}
+  .grp{margin:0;display:flex;align-items:center;gap:14px;flex:none}
+  .grp-btn{width:auto;border-top:0;border-left:1px solid rgba(220,190,130,.2);padding:.3rem .5rem;white-space:nowrap}
+  .grp-items{flex-direction:row;gap:14px;padding-left:0}
+  .sheet{width:100%}
+  .sheet-content{padding:1.6rem 1.3rem}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .sheet.swap,.revealed,.revealed .plaque,.revealed .grp-btn{animation:none}
+  .tab{transition:none}
+}
